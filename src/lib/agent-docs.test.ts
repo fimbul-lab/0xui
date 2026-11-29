@@ -55,6 +55,12 @@ describe("mdxToMarkdown", () => {
     );
   });
 
+  test("turns Run into an npx command", () => {
+    expect(mdxToMarkdown(`<Run command="skills add https://0xui.io" />`)).toBe(
+      "```bash\nnpx skills add https://0xui.io\n```",
+    );
+  });
+
   test("drops imports and previews, keeps code that looks like JSX", () => {
     const markdown = mdxToMarkdown(
       [

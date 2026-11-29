@@ -1,0 +1,56 @@
+---
+/**
+ * A command run through each package manager's one-off runner (npx, pnpm dlx,
+ * yarn dlx, bunx). The choice is remembered and applied to every such block
+ * on the site.
+ *
+ *   <Run command="skills add https://0xui.io" />
+ */
+import { Code, TabItem, Tabs } from "@astrojs/starlight/components";
+import { packageManagers, runWith } from "@/lib/package-managers";
+
+interface Props {
+  /** The package and its arguments, without the runner. */
+  command: string;
+}
+
+const { command } = Astro.props;
+---
+
+<div class="run">
+  <Tabs syncKey="package-manager">
+    {
+      packageManagers.map((manager) => (
+        <TabItem label={manager}>
+          <Code code={runWith(manager, command)} lang="bash" wrap />
+        </TabItem>
+      ))
+    }
+  </Tabs>
+</div>
+
+<style>
+  /* Tabs and command share one frame. */
+  .run {
+    border: 1px solid var(--docs-line);
+    border-radius: 0.625rem;
+    background-color: var(--docs-code-bg);
+    overflow: hidden;
+  }
+  .run :global([role="tablist"]) {
+    padding-inline: 0.5rem;
+  }
+  .run :global([role="tabpanel"]) {
+    margin-top: 0 !important;
+  }
+  /* Long commands wrap between arguments, never inside one like
+     `@0xui/chain-selector`. Each argument is its own token span. */
+  .run :global(.ec-line .code span) {
+    display: inline-block;
+  }
+  .run :global(.expressive-code .frame),
+  .run :global(.expressive-code pre) {
+    border: 0;
+    border-radius: 0;
+  }
+</style>

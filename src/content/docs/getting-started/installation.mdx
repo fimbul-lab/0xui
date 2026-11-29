@@ -4,6 +4,7 @@ description: Add the 0xui registry to a shadcn project and set up wagmi.
 ---
 
 import Install from "@/components/docs/Install.astro";
+import Run from "@/components/docs/Run.astro";
 
 0xui is a [shadcn registry](https://ui.shadcn.com/docs/registry). Components are copied into your project as source, so you own and can edit them.
 
@@ -82,6 +83,4 @@ Without a terminal (CI, a coding agent) the CLI can't ask. It stops there, exits
 
 The shadcn MCP server lets agents browse and install from any registry in your `components.json`, including `@0xui`:
 
-```bash
-npx shadcn@latest mcp init
-```
+<Run command="shadcn@latest mcp init" />

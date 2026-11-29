@@ -3,6 +3,7 @@
 // share them.
 
 import { gettingStarted, groupComponents, unlistedPages } from "../docs-nav.mjs";
+import { runWith, shadcnAdd } from "./package-managers";
 
 export const site = "https://0xui.io";
 
@@ -66,11 +67,9 @@ export function docSections(docs: Array<DocPage>): Array<DocSection> {
   ];
 }
 
-const runner = "npx shadcn@latest";
-
 /** The `shadcn add` command for one or more registry items. */
 export function installCommand(names: Array<string>) {
-  return `${runner} add ${names.map((name) => `@0xui/${name}`).join(" ")}`;
+  return runWith("npm", shadcnAdd(names));
 }
 
 function asideLabel(type: string) {
@@ -102,7 +101,7 @@ function rewriteLinks(line: string) {
 
 /**
  * Turns a page's MDX into plain Markdown. Interactive previews are dropped,
- * `<Install>` becomes a shell command, `<Aside>` a blockquote, and
+ * `<Install>` and `<Run>` become npm shell commands, `<Aside>` a blockquote, and
  * `<ComponentIndex>` the list `index` returns for its section.
  */
 export function mdxToMarkdown(mdx: string, index: (section: string) => string = () => "") {
@@ -159,6 +158,8 @@ export function mdxToMarkdown(mdx: string, index: (section: string) => string = 
     if (name === "Install") {
       const names = [...open.matchAll(/"([a-z0-9-]+)"/g)].flatMap((match) => match[1] ?? []);
       out.push("```bash", installCommand(names), "```");
+    } else if (name === "Run") {
+      out.push("```bash", runWith("npm", attribute(open, "command") ?? ""), "```");
     } else if (name === "Aside") {
       const type = attribute(open, "type") ?? "note";
       const title = attribute(open, "title");
