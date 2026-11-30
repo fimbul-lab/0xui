@@ -256,6 +256,19 @@
   .sidebar-content .top-level > li > a.large[aria-current="page"] .group-icon {
     color: var(--sl-color-gray-2);
   }
+  /* Framework logos in front of their links. */
+  .sidebar-content .item-icon {
+    flex-shrink: 0;
+    width: 0.875rem;
+    height: 0.875rem;
+    margin-inline-end: 0.5rem;
+    color: var(--sl-color-gray-4);
+    transition: color 120ms var(--docs-ease);
+  }
+  .sidebar-content a:hover .item-icon,
+  .sidebar-content a[aria-current="page"] .item-icon {
+    color: var(--sl-color-white);
+  }
   .sidebar-content summary .caret {
     width: 0.875rem;
     height: 0.875rem;

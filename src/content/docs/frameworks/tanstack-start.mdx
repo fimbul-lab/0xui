@@ -1,0 +1,86 @@
+---
+title: TanStack Start
+description: Set up 0xui in a TanStack Start app, with server rendering.
+---
+
+import Install from "@/components/docs/Install.astro";
+import Run from "@/components/docs/Run.astro";
+
+## 1. Create the app
+
+<Run command="shadcn@latest init --template start" />
+
+To add 0xui to an existing TanStack Start app, run `shadcn@latest init` in it instead.
+
+## 2. Add the 0xui registry
+
+Put the ui-sdk layer at the very top of your global stylesheet, so your styles win over ui-sdk's:
+
+```css title="src/styles.css" ins={1}
+@layer ui-sdk;
+@import "tailwindcss";
+```
+
+Add the `@0xui` namespace to `components.json`:
+
+```json title="components.json" ins={3-5}
+{
+  // ...
+  "registries": {
+    "@0xui": "https://0xui.io/r/{name}.json"
+  }
+}
+```
+
+## 3. Install components
+
+<Install name={["wagmi-config", "wallet-button", "chain-selector", "balance"]} />
+
+`wagmi-config` adds `src/lib/wagmi-config.ts` and `src/components/web3-provider.tsx`.
+
+## 4. Wrap your app
+
+Wrap `children` in the root route's document. It renders on the server too:
+
+```tsx title="src/routes/__root.tsx" ins={1,10}
+import { Web3Provider } from "@/components/web3-provider";
+
+function RootDocument({ children }: { children: React.ReactNode }) {
+  return (
+    <html lang="en">
+      <head>
+        <HeadContent />
+      </head>
+      <body>
+        <Web3Provider>{children}</Web3Provider>
+        <Scripts />
+      </body>
+    </html>
+  );
+}
+```
+
+`Web3Provider` creates its own TanStack Query client. If your app already has one, pass it as `queryClient` so both share a cache.
+
+## 5. Use the components
+
+```tsx title="src/routes/index.tsx"
+import { createFileRoute } from "@tanstack/react-router";
+import { Balance } from "@/components/balance";
+import { ChainSelector } from "@/components/chain-selector";
+import { WalletButton } from "@/components/wallet-button";
+
+export const Route = createFileRoute("/")({ component: Home });
+
+function Home() {
+  return (
+    <main>
+      <header className="flex items-center justify-between gap-2 p-4">
+        <ChainSelector />
+        <WalletButton />
+      </header>
+      <Balance address="0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045" />
+    </main>
+  );
+}
+```

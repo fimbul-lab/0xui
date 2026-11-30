@@ -1,0 +1,95 @@
+---
+title: Laravel
+description: Set up 0xui in a Laravel app with Inertia and React.
+---
+
+import Install from "@/components/docs/Install.astro";
+import Run from "@/components/docs/Run.astro";
+
+## 1. Create the app
+
+Create a Laravel app with the React starter kit, then set up shadcn in it:
+
+```bash
+laravel new my-app --react
+cd my-app
+```
+
+<Run command="shadcn@latest init" />
+
+The CLI detects Laravel and uses `resources/css/app.css` and `resources/js/` for its paths.
+
+## 2. Turn off the React Compiler
+
+The starter kit compiles React with the React Compiler, which turns BigInt literals like `0n` into `undefined`. 0xui uses them for token amounts, so components crash at runtime even though the build passes:
+
+```ts title="vite.config.ts" del={1} ins={2}
+react({ compiler: true }),
+react(),
+```
+
+## 3. Add the 0xui registry
+
+Put the ui-sdk layer at the very top of your global stylesheet, so your styles win over ui-sdk's:
+
+```css title="resources/css/app.css" ins={1}
+@layer ui-sdk;
+@import "tailwindcss";
+```
+
+Add the `@0xui` namespace to `components.json`:
+
+```json title="components.json" ins={3-5}
+{
+  // ...
+  "registries": {
+    "@0xui": "https://0xui.io/r/{name}.json"
+  }
+}
+```
+
+## 4. Install components
+
+<Install name={["wagmi-config", "wallet-button", "chain-selector", "balance"]} />
+
+`wagmi-config` adds `resources/js/lib/wagmi-config.ts` and `resources/js/components/web3-provider.tsx`.
+
+## 5. Wrap your app
+
+Wrap every page in `withApp`. It runs in the browser and in Inertia's server renderer:
+
+```tsx title="resources/js/app.tsx" ins={2,8}
+import { createInertiaApp } from "@inertiajs/react";
+import { Web3Provider } from "@/components/web3-provider";
+
+const appName = import.meta.env.VITE_APP_NAME || "Laravel";
+
+void createInertiaApp({
+  title: (title) => (title ? `${title} - ${appName}` : appName),
+  withApp: (app) => <Web3Provider>{app}</Web3Provider>,
+});
+```
+
+## 6. Use the components
+
+```tsx title="resources/js/pages/welcome.tsx"
+import { Head } from "@inertiajs/react";
+import { Balance } from "@/components/balance";
+import { ChainSelector } from "@/components/chain-selector";
+import { WalletButton } from "@/components/wallet-button";
+
+export default function Welcome() {
+  return (
+    <>
+      <Head title="Welcome" />
+      <header className="flex items-center justify-between gap-2 p-4">
+        <ChainSelector />
+        <WalletButton />
+      </header>
+      <Balance address="0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045" />
+    </>
+  );
+}
+```
+
+Build the assets with `npm run build` and serve the app with `php artisan serve`.

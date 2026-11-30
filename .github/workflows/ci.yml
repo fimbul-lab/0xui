@@ -18,12 +18,38 @@ jobs:
       - run: bun run test
       - run: bun run build
 
-  # Install every registry item into a fresh shadcn Vite app and build it.
+  # Install every registry item into a fresh shadcn app per framework and build it.
   smoke-install:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        template: [vite, next, react-router, start, astro, laravel, rails, django]
     steps:
       - uses: actions/checkout@v4
       - uses: oven-sh/setup-bun@v2
+      - if: matrix.template == 'laravel' || matrix.template == 'rails'
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - if: matrix.template == 'laravel'
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.4"
+          extensions: mbstring, sqlite3, pdo_sqlite, curl, dom, xml
+          tools: composer
+      - if: matrix.template == 'laravel'
+        run: |
+          composer global require laravel/installer
+          composer global config bin-dir --absolute >> "$GITHUB_PATH"
+      - if: matrix.template == 'rails'
+        uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: "3.4"
+      - if: matrix.template == 'rails'
+        run: gem install rails
+      - if: matrix.template == 'django'
+        uses: astral-sh/setup-uv@v6
       - run: bun install --frozen-lockfile
       - run: bun run registry:build
-      - run: ./scripts/smoke-install.sh
+      - run: ./scripts/smoke-install.sh ${{ matrix.template }}

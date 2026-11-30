@@ -1,6 +1,7 @@
 ---
 import registry from "../../../registry.json";
 import { markdownPath } from "@/lib/agent-docs";
+import FrameworkIcon from "./FrameworkIcon.astro";
 
 const { entry, id } = Astro.locals.starlightRoute;
 const { title, description } = entry.data;
@@ -9,6 +10,8 @@ function sectionLabel(section: string) {
   switch (section) {
     case "getting-started":
       return "Getting started";
+    case "frameworks":
+      return "Frameworks";
     case "components":
       return "Components";
     case "blocks":
@@ -26,12 +29,17 @@ const item =
     ? registry.items.find((entry) => entry.name === name)
     : undefined;
 const source = item?.files[0]?.path;
+// Framework guides lead with the framework's logo.
+const framework = section === "frameworks" ? name : undefined;
 const markdown = markdownPath(id);
 ---
 
 <header class="page-title">
   {eyebrow && <p class="eyebrow">{eyebrow}</p>}
-  <h1 id="_top">{title}</h1>
+  <h1 id="_top" class:list={{ "has-logo": framework }}>
+    {framework && <FrameworkIcon name={framework} class="logo" />}
+    <span>{title}</span>
+  </h1>
   {description && <p class="lead">{description}</p>}
   {
     (item || markdown) && (
@@ -137,6 +145,16 @@ const markdown = markdownPath(id);
     letter-spacing: -0.03em;
     text-wrap: balance;
     color: var(--sl-color-white);
+  }
+  .has-logo {
+    display: flex;
+    align-items: center;
+    gap: 0.625rem;
+  }
+  .has-logo :global(.logo) {
+    flex-shrink: 0;
+    width: 0.8em;
+    height: 0.8em;
   }
   .lead {
     max-width: 38rem;

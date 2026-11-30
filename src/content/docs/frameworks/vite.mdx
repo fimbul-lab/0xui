@@ -1,0 +1,79 @@
+---
+title: Vite
+description: Set up 0xui in a Vite React app.
+---
+
+import Install from "@/components/docs/Install.astro";
+import Run from "@/components/docs/Run.astro";
+
+## 1. Create the app
+
+<Run command="shadcn@latest init --template vite" />
+
+To add 0xui to an existing Vite app, set up Tailwind CSS v4 and run `shadcn@latest init` in it instead.
+
+## 2. Add the 0xui registry
+
+Put the ui-sdk layer at the very top of your global stylesheet, so your styles win over ui-sdk's:
+
+```css title="src/index.css" ins={1}
+@layer ui-sdk;
+@import "tailwindcss";
+```
+
+Add the `@0xui` namespace to `components.json`:
+
+```json title="components.json" ins={3-5}
+{
+  // ...
+  "registries": {
+    "@0xui": "https://0xui.io/r/{name}.json"
+  }
+}
+```
+
+## 3. Install components
+
+<Install name={["wagmi-config", "wallet-button", "chain-selector", "balance"]} />
+
+`wagmi-config` adds `src/lib/wagmi-config.ts` and `src/components/web3-provider.tsx`.
+
+## 4. Wrap your app
+
+Wrap the app where it renders, next to the template's `ThemeProvider`:
+
+```tsx title="src/main.tsx" ins={1,6,8}
+import { Web3Provider } from "@/components/web3-provider";
+
+createRoot(document.getElementById("root")!).render(
+  <StrictMode>
+    <ThemeProvider>
+      <Web3Provider>
+        <App />
+      </Web3Provider>
+    </ThemeProvider>
+  </StrictMode>,
+);
+```
+
+## 5. Use the components
+
+```tsx title="src/App.tsx"
+import { Balance } from "@/components/balance";
+import { ChainSelector } from "@/components/chain-selector";
+import { WalletButton } from "@/components/wallet-button";
+
+export function App() {
+  return (
+    <main>
+      <header className="flex items-center justify-between gap-2 p-4">
+        <ChainSelector />
+        <WalletButton />
+      </header>
+      <Balance address="0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045" />
+    </main>
+  );
+}
+
+export default App;
+```

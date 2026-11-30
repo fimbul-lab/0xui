@@ -1,0 +1,111 @@
+---
+title: React Router
+description: Set up 0xui in a React Router app in framework mode, with server rendering.
+---
+
+import Install from "@/components/docs/Install.astro";
+import Run from "@/components/docs/Run.astro";
+
+## 1. Create the app
+
+<Run command="shadcn@latest init --template react-router" />
+
+To add 0xui to an existing React Router app, run `shadcn@latest init` in it instead.
+
+## 2. Add the 0xui registry
+
+Put the ui-sdk layer at the very top of your global stylesheet, so your styles win over ui-sdk's:
+
+```css title="app/app.css" ins={1}
+@layer ui-sdk;
+@import "tailwindcss";
+```
+
+Add the `@0xui` namespace to `components.json`:
+
+```json title="components.json" ins={3-5}
+{
+  // ...
+  "registries": {
+    "@0xui": "https://0xui.io/r/{name}.json"
+  }
+}
+```
+
+## 3. Install components
+
+<Install name={["wagmi-config", "wallet-button", "chain-selector", "balance"]} />
+
+The template's `~/` alias points at `app/`, so `wagmi-config` adds `app/lib/wagmi-config.ts` and `app/components/web3-provider.tsx`.
+
+## 4. Wrap your app
+
+Wrap the `Outlet` in `App`, not in `Layout`. `Layout` also renders the error boundary, which doesn't need wallets:
+
+```tsx title="app/root.tsx" ins={1,5,7}
+import { Web3Provider } from "~/components/web3-provider";
+
+export default function App() {
+  return (
+    <Web3Provider>
+      <Outlet />
+    </Web3Provider>
+  );
+}
+```
+
+## 5. Use the components
+
+```tsx title="app/routes/home.tsx"
+import { Balance } from "~/components/balance";
+import { ChainSelector } from "~/components/chain-selector";
+import { WalletButton } from "~/components/wallet-button";
+
+export default function Home() {
+  return (
+    <main>
+      <header className="flex items-center justify-between gap-2 p-4">
+        <ChainSelector />
+        <WalletButton />
+      </header>
+      <Balance address="0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045" />
+    </main>
+  );
+}
+```
+
+## Keep the wallet on reload (optional)
+
+The server can't see the connected wallet, so the first render shows a short "restoring" state for returning users. To render the wallet on the server, keep wagmi's state in a cookie:
+
+```ts title="app/lib/wagmi-config.ts" ins={1,6}
+import { cookieStorage, createConfig, createStorage, http } from "wagmi";
+
+export const config = createConfig({
+  // ...
+  ssr: true,
+  storage: createStorage({ storage: cookieStorage }),
+});
+```
+
+Read the cookie in the root loader and pass the state to the provider:
+
+```tsx title="app/root.tsx"
+import { cookieToInitialState } from "wagmi";
+import { config } from "~/lib/wagmi-config";
+import { Web3Provider } from "~/components/web3-provider";
+import type { Route } from "./+types/root";
+
+export function loader({ request }: Route.LoaderArgs) {
+  return { cookie: request.headers.get("cookie") };
+}
+
+export default function App({ loaderData }: Route.ComponentProps) {
+  const initialState = cookieToInitialState(config, loaderData.cookie ?? undefined);
+  return (
+    <Web3Provider initialState={initialState}>
+      <Outlet />
+    </Web3Provider>
+  );
+}
+```
