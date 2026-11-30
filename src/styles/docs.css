@@ -16,8 +16,8 @@
   --docs-code-bg: oklch(0.172 0 0);
   --docs-ease: cubic-bezier(0.2, 0, 0, 1);
 
-  --sl-font: "Geist Variable", ui-sans-serif, system-ui, sans-serif;
-  --sl-font-mono: "Geist Mono Variable", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --sl-font: var(--font-geist);
+  --sl-font-mono: var(--font-geist-mono);
 
   --sl-color-white: oklch(0.985 0 0);
   --sl-color-gray-1: oklch(0.93 0 0);

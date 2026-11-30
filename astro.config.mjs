@@ -1,5 +1,5 @@
 // @ts-check
-import { defineConfig } from "astro/config";
+import { defineConfig, fontProviders } from "astro/config";
 import starlight from "@astrojs/starlight";
 import react from "@astrojs/react";
 import sitemap from "@astrojs/sitemap";
@@ -18,6 +18,28 @@ const componentGroups = groupComponents(
 // https://astro.build/config
 export default defineConfig({
   site: "https://0xui.io",
+  // Fonts are preloaded in src/components/docs/Head.astro. Astro also writes a
+  // fallback face sized to match Geist, so text does not jump when it swaps in.
+  fonts: [
+    {
+      provider: fontProviders.fontsource(),
+      name: "Geist",
+      cssVariable: "--font-geist",
+      weights: ["100 900"],
+      styles: ["normal"],
+      subsets: ["latin", "latin-ext"],
+      fallbacks: ["ui-sans-serif", "system-ui", "sans-serif"],
+    },
+    {
+      provider: fontProviders.fontsource(),
+      name: "Geist Mono",
+      cssVariable: "--font-geist-mono",
+      weights: ["100 900"],
+      styles: ["normal"],
+      subsets: ["latin", "latin-ext"],
+      fallbacks: ["ui-monospace", "SFMono-Regular", "Menlo", "monospace"],
+    },
+  ],
   integrations: [
     react(),
     // Before Starlight, which otherwise adds its own without these options.
@@ -113,12 +135,7 @@ export default defineConfig({
           },
         },
       },
-      customCss: [
-        "@fontsource-variable/geist",
-        "@fontsource-variable/geist-mono",
-        "./src/styles/global.css",
-        "./src/styles/docs.css",
-      ],
+      customCss: ["./src/styles/global.css", "./src/styles/docs.css"],
     }),
   ],
   vite: {
