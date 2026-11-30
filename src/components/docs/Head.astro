@@ -1,4 +1,5 @@
 ---
+import { Font } from "astro:assets";
 import Default from "@astrojs/starlight/components/Head.astro";
 import { markdownPath } from "@/lib/agent-docs";
 
@@ -9,6 +10,9 @@ const originTrial = import.meta.env.PUBLIC_WEBMCP_ORIGIN_TRIAL;
 ---
 
 <Default />
+{/* Preload only the latin files. latin-ext loads on demand via unicode-range. */}
+<Font cssVariable="--font-geist" preload={[{ subset: "latin" }]} />
+<Font cssVariable="--font-geist-mono" preload={[{ subset: "latin" }]} />
 <link rel="alternate" type="text/markdown" href={markdown ?? "/llms.txt"} title="Markdown" />
 {originTrial && <meta http-equiv="origin-trial" content={originTrial} />}
 
