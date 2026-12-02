@@ -2,6 +2,7 @@
 import registry from "../../../registry.json";
 import { markdownPath } from "@/lib/agent-docs";
 import FrameworkIcon from "./FrameworkIcon.astro";
+import PostHeader from "@/components/blog/PostHeader.astro";
 
 const { entry, id } = Astro.locals.starlightRoute;
 const { title, description } = entry.data;
@@ -32,60 +33,67 @@ const source = item?.files[0]?.path;
 // Framework guides lead with the framework's logo.
 const framework = section === "frameworks" ? name : undefined;
 const markdown = markdownPath(id);
+// Blog posts get their own header, like a news article rather than a docs page.
+const post = section === "blog" && name ? name : undefined;
 ---
 
-<header class="page-title">
-  {eyebrow && <p class="eyebrow">{eyebrow}</p>}
-  <h1 id="_top" class:list={{ "has-logo": framework }}>
-    {framework && <FrameworkIcon name={framework} class="logo" />}
-    <span>{title}</span>
-  </h1>
-  {description && <p class="lead">{description}</p>}
-  {
-    (item || markdown) && (
-      <ul class="meta" data-pagefind-ignore>
-        {markdown && (
-          <li>
-            <button type="button" class="copy-page" data-markdown={markdown}>
-              <span data-label>Copy page</span>
-              <span class="sr-only" aria-live="polite" data-status></span>
-            </button>
-          </li>
-        )}
-        {markdown && (
-          <li>
-            <a href={markdown} type="text/markdown">
-              Markdown
-              <svg viewBox="0 0 16 16" aria-hidden="true">
-                <path d="M5 11 11 5M6 5h5v5" />
-              </svg>
-            </a>
-          </li>
-        )}
-        {source && (
-          <li>
-            <a href={`https://github.com/fimbul-lab/0xui/blob/main/${source}`}>
-              Source
-              <svg viewBox="0 0 16 16" aria-hidden="true">
-                <path d="M5 11 11 5M6 5h5v5" />
-              </svg>
-            </a>
-          </li>
-        )}
-        {item && (
-          <li>
-            <a href={`/r/${item.name}.json`}>
-              Registry JSON
-              <svg viewBox="0 0 16 16" aria-hidden="true">
-                <path d="M5 11 11 5M6 5h5v5" />
-              </svg>
-            </a>
-          </li>
-        )}
-      </ul>
-    )
-  }
-</header>
+{post && <PostHeader slug={post} />}
+{
+  !post && (
+    <header class="page-title">
+      {eyebrow && <p class="eyebrow">{eyebrow}</p>}
+      <h1 id="_top" class:list={{ "has-logo": framework }}>
+        {framework && <FrameworkIcon name={framework} class="logo" />}
+        <span>{title}</span>
+      </h1>
+      {description && <p class="lead">{description}</p>}
+      {
+        (item || markdown) && (
+          <ul class="meta" data-pagefind-ignore>
+            {markdown && (
+              <li>
+                <button type="button" class="copy-page" data-markdown={markdown}>
+                  <span data-label>Copy page</span>
+                  <span class="sr-only" aria-live="polite" data-status></span>
+                </button>
+              </li>
+            )}
+            {markdown && (
+              <li>
+                <a href={markdown} type="text/markdown">
+                  Markdown
+                  <svg viewBox="0 0 16 16" aria-hidden="true">
+                    <path d="M5 11 11 5M6 5h5v5" />
+                  </svg>
+                </a>
+              </li>
+            )}
+            {source && (
+              <li>
+                <a href={`https://github.com/fimbul-lab/0xui/blob/main/${source}`}>
+                  Source
+                  <svg viewBox="0 0 16 16" aria-hidden="true">
+                    <path d="M5 11 11 5M6 5h5v5" />
+                  </svg>
+                </a>
+              </li>
+            )}
+            {item && (
+              <li>
+                <a href={`/r/${item.name}.json`}>
+                  Registry JSON
+                  <svg viewBox="0 0 16 16" aria-hidden="true">
+                    <path d="M5 11 11 5M6 5h5v5" />
+                  </svg>
+                </a>
+              </li>
+            )}
+          </ul>
+        )
+      }
+    </header>
+  )
+}
 
 <script>
   // The fetch goes inside the ClipboardItem so Safari still counts the click

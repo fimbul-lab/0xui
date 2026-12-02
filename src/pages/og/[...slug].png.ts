@@ -1,14 +1,23 @@
-// The social card (og:image) of every docs page, drawn in src/lib/og.ts.
+// The social card (og:image) of every docs page and blog post, drawn in src/lib/og.ts.
 import type { APIRoute, GetStaticPaths } from "astro";
 import { getCollection } from "astro:content";
 import sharp from "sharp";
+import { getPosts } from "@/lib/blog";
 import { registryItems } from "@/lib/load-docs";
 import { ogCard } from "@/lib/og";
 import type { OgPage } from "@/lib/og";
 
 export const getStaticPaths = (async () => {
   const docs = await getCollection("docs");
-  return docs.map((doc) => {
+  const blog: Array<OgPage> = [
+    { id: "blog", title: "Blog", description: "News and write-ups from the 0xui team." },
+    ...(await getPosts()).map((post) => ({
+      id: `blog/${post.id}`,
+      title: post.data.title,
+      description: post.data.description,
+    })),
+  ];
+  const pages = docs.map((doc) => {
     const [section, name] = doc.id.split("/");
     const page: OgPage = {
       id: doc.id,
@@ -18,8 +27,9 @@ export const getStaticPaths = (async () => {
         (section === "components" || section === "blocks") &&
         registryItems.some((item) => item.name === name),
     };
-    return { params: { slug: doc.id }, props: { page } };
+    return page;
   });
+  return [...pages, ...blog].map((page) => ({ params: { slug: page.id }, props: { page } }));
 }) satisfies GetStaticPaths;
 
 export const GET: APIRoute<{ page: OgPage }> = async ({ props }) => {
