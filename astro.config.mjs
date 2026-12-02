@@ -7,7 +7,7 @@ import tailwindcss from "@tailwindcss/vite";
 import { registryResolver } from "./scripts/registry-resolver.mjs";
 import { sitemapOptions } from "./scripts/sitemap.mjs";
 import { readdirSync } from "node:fs";
-import { gettingStarted, groupComponents } from "./src/docs-nav.mjs";
+import { frameworks, gettingStarted, groupComponents } from "./src/docs-nav.mjs";
 
 const componentGroups = groupComponents(
   readdirSync(new URL("./src/content/docs/components", import.meta.url))
@@ -78,6 +78,16 @@ export default defineConfig({
         {
           label: "Getting started",
           items: gettingStarted,
+        },
+        {
+          label: "Frameworks",
+          items: [
+            { label: "Overview", link: "/frameworks/" },
+            ...frameworks.map((framework) => ({
+              label: framework.label,
+              link: `/frameworks/${framework.icon}/`,
+            })),
+          ],
         },
         {
           label: "Blocks",

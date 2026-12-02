@@ -4,6 +4,9 @@ on:
   push:
     branches: [main]
   pull_request:
+  schedule:
+    - cron: "0 3 * * *"
+  workflow_dispatch:
 
 jobs:
   check:
@@ -18,12 +21,65 @@ jobs:
       - run: bun run test
       - run: bun run build
 
-  # Install every registry item into a fresh shadcn Vite app and build it.
-  smoke-install:
+  # Pick which frameworks to smoke-install. PRs that leave the registry, the
+  # smoke scripts and this workflow alone only run Vite. Pushes to main, the
+  # nightly run and manual runs cover every framework.
+  smoke-plan:
     runs-on: ubuntu-latest
+    outputs:
+      templates: ${{ steps.pick.outputs.templates }}
+    steps:
+      - id: pick
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT: ${{ github.event_name }}
+          PR: ${{ github.event.pull_request.number }}
+          REPO: ${{ github.repository }}
+        run: |
+          all='["vite","next","react-router","start","astro","laravel","rails","django"]'
+          if [ "$EVENT" = pull_request ]; then
+            files=$(gh pr diff "$PR" --repo "$REPO" --name-only)
+          fi
+          if [ "$EVENT" != pull_request ] ||
+            grep -qE '^(registry/|scripts/smoke|\.github/workflows/ci\.yml$)' <<< "$files"; then
+            echo "templates=$all" >> "$GITHUB_OUTPUT"
+          else
+            echo 'templates=["vite"]' >> "$GITHUB_OUTPUT"
+          fi
+
+  # Install every registry item into a fresh shadcn app per framework and build it.
+  smoke-install:
+    needs: smoke-plan
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        template: ${{ fromJSON(needs.smoke-plan.outputs.templates) }}
     steps:
       - uses: actions/checkout@v4
       - uses: oven-sh/setup-bun@v2
+      - if: matrix.template == 'laravel' || matrix.template == 'rails'
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - if: matrix.template == 'laravel'
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.4"
+          extensions: mbstring, sqlite3, pdo_sqlite, curl, dom, xml
+          tools: composer
+      - if: matrix.template == 'laravel'
+        run: |
+          composer global require laravel/installer
+          composer global config bin-dir --absolute >> "$GITHUB_PATH"
+      - if: matrix.template == 'rails'
+        uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: "3.4"
+      - if: matrix.template == 'rails'
+        run: gem install rails
+      - if: matrix.template == 'django'
+        uses: astral-sh/setup-uv@v6
       - run: bun install --frozen-lockfile
       - run: bun run registry:build
-      - run: ./scripts/smoke-install.sh
+      - run: ./scripts/smoke-install.sh ${{ matrix.template }}

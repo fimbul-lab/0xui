@@ -116,6 +116,9 @@ function eyebrow(id: string): Array<string> {
   if (section === "getting-started") {
     return ["Getting started"];
   }
+  if (section === "frameworks") {
+    return ["Frameworks"];
+  }
   if (section === "blocks") {
     return unlistedPages.has(id) ? ["Blocks", "Preview"] : ["Blocks"];
   }

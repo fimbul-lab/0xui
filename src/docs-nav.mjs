@@ -21,6 +21,20 @@ export const gettingStarted = [
   { label: "AI agents", slug: "getting-started/agents" },
 ];
 
+/**
+ * Framework setup guides, in sidebar order. `icon` is a FrameworkIcon name
+ * (src/components/docs/FrameworkIcon.astro), and the page is `frameworks/<icon>`.
+ */
+export const frameworks = [
+  { label: "Next.js", icon: "next" },
+  { label: "Vite", icon: "vite" },
+  { label: "React Router", icon: "react-router" },
+  { label: "TanStack Start", icon: "tanstack-start" },
+  { label: "Astro", icon: "astro" },
+  { label: "Laravel", icon: "laravel" },
+  { label: "Inertia", icon: "inertia" },
+];
+
 /** @type {ComponentGroup[]} */
 const groups = [
   {
@@ -180,6 +194,7 @@ export const listedComponents = groups.flatMap((group) => group.items);
  */
 export const groupIcons = {
   "Getting started": "book-open",
+  Frameworks: "layers",
   Blocks: "layout-template",
   Components: "layout-grid",
   ...Object.fromEntries(groups.map((group) => [group.label, group.icon])),

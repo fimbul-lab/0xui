@@ -2,7 +2,7 @@
 // /llms-full.txt. Pure functions, so the endpoints in src/pages and the tests
 // share them.
 
-import { gettingStarted, groupComponents, unlistedPages } from "../docs-nav.mjs";
+import { frameworks, gettingStarted, groupComponents, unlistedPages } from "../docs-nav.mjs";
 import { runWith, shadcnAdd } from "./package-managers";
 
 export const site = "https://0xui.io";
@@ -29,7 +29,9 @@ export function markdownUrl(id: string) {
 
 /** Site path of a docs page's Markdown, or undefined for pages without one, like the landing page. */
 export function markdownPath(id: string) {
-  return /^(getting-started|components|blocks)(\/[a-z0-9-]+)?$/.test(id) ? `/${id}.md` : undefined;
+  return /^(getting-started|frameworks|components|blocks)(\/[a-z0-9-]+)?$/.test(id)
+    ? `/${id}.md`
+    : undefined;
 }
 
 /** Every listed page except the landing page, in sidebar order. Unlisted pages are left out. */
@@ -49,6 +51,10 @@ export function docSections(docs: Array<DocPage>): Array<DocSection> {
 
   return [
     { title: "Getting started", pages: pick(gettingStarted.map((item) => item.slug)) },
+    {
+      title: "Frameworks",
+      pages: pick(["frameworks", ...frameworks.map((item) => `frameworks/${item.icon}`)]),
+    },
     {
       title: "Blocks",
       pages: pick([
@@ -94,7 +100,7 @@ function attribute(tag: string, name: string) {
 /** Turns a docs link like `/components/token-amount/#props` into its Markdown URL. */
 function rewriteLinks(line: string) {
   return line.replaceAll(
-    /\]\(\/((?:getting-started|components|blocks)(?:\/[a-z0-9-]+)?)\/?(#[^)]*)?\)/g,
+    /\]\(\/((?:getting-started|frameworks|components|blocks)(?:\/[a-z0-9-]+)?)\/?(#[^)]*)?\)/g,
     (_, id: string, hash = "") => `](${markdownUrl(id)}${hash})`,
   );
 }

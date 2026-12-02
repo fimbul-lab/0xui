@@ -1,0 +1,149 @@
+---
+title: Next.js
+description: Set up 0xui in a Next.js App Router project.
+---
+
+import { Aside } from "@astrojs/starlight/components";
+import Install from "@/components/docs/Install.astro";
+import Run from "@/components/docs/Run.astro";
+
+## 1. Create the app
+
+<Run command="shadcn@latest init --template next" />
+
+To add 0xui to an existing Next.js app, run `shadcn@latest init` in it instead.
+
+## 2. Add the 0xui registry
+
+Put the ui-sdk layer at the very top of your global stylesheet, so your styles win over ui-sdk's:
+
+```css title="app/globals.css" ins={1}
+@layer ui-sdk;
+@import "tailwindcss";
+```
+
+Add the `@0xui` namespace to `components.json`:
+
+```json title="components.json" ins={3-5}
+{
+  // ...
+  "registries": {
+    "@0xui": "https://0xui.io/r/{name}.json"
+  }
+}
+```
+
+## 3. Raise the TypeScript target
+
+0xui uses BigInt literals like `0n`, which need ES2020 or later. The Next.js template targets ES2017, so the build fails with `BigInt literals are not available when targeting lower than ES2020`:
+
+```json title="tsconfig.json" del={3} ins={4}
+{
+  "compilerOptions": {
+    "target": "ES2017",
+    "target": "ES2022"
+  }
+}
+```
+
+## 4. Install components
+
+<Install name={["wagmi-config", "wallet-button", "chain-selector", "balance"]} />
+
+`wagmi-config` adds `lib/wagmi-config.ts` and `components/web3-provider.tsx`.
+
+## 5. Wrap your app
+
+0xui components use hooks, so they run on the client. Wrap the provider in a client component:
+
+```tsx title="app/providers.tsx"
+"use client";
+
+import type { ReactNode } from "react";
+import { Web3Provider } from "@/components/web3-provider";
+
+export function Providers({ children }: { children: ReactNode }) {
+  return <Web3Provider>{children}</Web3Provider>;
+}
+```
+
+Then use it in the root layout:
+
+```tsx title="app/layout.tsx" ins={1,7}
+import { Providers } from "./providers";
+
+export default function RootLayout({ children }: { children: React.ReactNode }) {
+  return (
+    <html lang="en">
+      <body>
+        <Providers>{children}</Providers>
+      </body>
+    </html>
+  );
+}
+```
+
+## 6. Use the components
+
+```tsx title="app/page.tsx"
+"use client";
+
+import { Balance } from "@/components/balance";
+import { ChainSelector } from "@/components/chain-selector";
+import { WalletButton } from "@/components/wallet-button";
+
+export default function Page() {
+  return (
+    <main>
+      <header className="flex items-center justify-between gap-2 p-4">
+        <ChainSelector />
+        <WalletButton />
+      </header>
+      <Balance address="0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045" />
+    </main>
+  );
+}
+```
+
+<Aside type="caution" title="Import 0xui from client components">
+  0xui files don't start with `"use client"`. Importing one from a server component fails the build
+  with `You're importing a module that depends on useSyncExternalStore into a React Server
+  Component`. Add `"use client"` to the page, or import 0xui from a client component of your own and
+  render that.
+</Aside>
+
+## Keep the wallet on reload (optional)
+
+The server can't see the connected wallet, so the first render shows a short "restoring" state for returning users. To render the wallet on the server, keep wagmi's state in a cookie:
+
+```ts title="lib/wagmi-config.ts" ins={1,6}
+import { cookieStorage, createConfig, createStorage, http } from "wagmi";
+
+export const config = createConfig({
+  // ...
+  ssr: true,
+  storage: createStorage({ storage: cookieStorage }),
+});
+```
+
+Pass the state from the cookie to the provider. Add an `initialState` prop to `Providers` and pass it on to `Web3Provider`:
+
+```tsx title="app/layout.tsx"
+import { headers } from "next/headers";
+import { cookieToInitialState } from "wagmi";
+import { config } from "@/lib/wagmi-config";
+import { Providers } from "./providers";
+
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  const initialState = cookieToInitialState(config, (await headers()).get("cookie"));
+  return (
+    <html lang="en">
+      <body>
+        <Providers initialState={initialState}>{children}</Providers>
+      </body>
+    </html>
+  );
+}
+```
+
+Reading `headers()` makes every route render on request instead of at build time.

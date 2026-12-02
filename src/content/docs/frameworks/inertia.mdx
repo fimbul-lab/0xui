@@ -1,0 +1,134 @@
+---
+title: Inertia
+description: Set up 0xui in an Inertia app with React, on Rails, Django or any other backend.
+---
+
+import Install from "@/components/docs/Install.astro";
+import Run from "@/components/docs/Run.astro";
+
+Inertia puts a React frontend on a server-side framework. The 0xui steps are the same on every backend: only creating the app differs. This guide is tested with Inertia 3 on Rails and Django. On Laravel, follow [Laravel](/frameworks/laravel/).
+
+## 1. Create the app
+
+You need Inertia with React, TypeScript, Vite and Tailwind CSS v4, and an `@/*` path alias in `tsconfig.json`.
+
+### Rails
+
+Create the app with the [inertia-rails](https://inertia-rails.dev) generator. Pick React, TypeScript and Tailwind when it asks:
+
+```bash
+rails new my-app -m https://inertia-rails.dev
+cd my-app
+```
+
+### Django
+
+Set up [inertia-django](https://github.com/inertiajs/inertia-django) with [django-vite](https://github.com/MrBin99/django-vite), React, TypeScript and Tailwind CSS. There's no single command for it: follow the manual setup in the inertia-django README. Point the `@` alias at your frontend folder in both `tsconfig.json` and `vite.config.ts`. This guide uses `frontend/`.
+
+### Other backends
+
+Inertia has adapters for [many backends](https://inertiajs.com/docs/v3/installation/community-adapters). Set up Inertia with React the way your adapter describes, with Vite and Tailwind CSS v4 on the frontend.
+
+### Then, on every backend
+
+Set up shadcn. It detects Vite and reads the `@/*` alias:
+
+<Run command="shadcn@latest init" />
+
+## 2. Turn off the React Compiler
+
+Some starters compile React with the React Compiler, which turns BigInt literals like `0n` into `undefined`. 0xui uses them for token amounts, so components crash at runtime even though the build passes. The Rails generator turns it on in `vite.config.ts`:
+
+```ts title="vite.config.ts" del={1-2,7} ins={3}
+import react, { reactCompilerPreset } from "@vitejs/plugin-react";
+import babel from "@rolldown/plugin-babel";
+import react from "@vitejs/plugin-react";
+
+export default defineConfig({
+  plugins: [
+    babel({ presets: [reactCompilerPreset()] }),
+    react(),
+    // ...
+  ],
+});
+```
+
+## 3. Add the 0xui registry
+
+Put the ui-sdk layer at the very top of your global stylesheet, so your styles win over ui-sdk's. It's the `css` file in `components.json`:
+
+| Backend | Global stylesheet                            |
+| ------- | -------------------------------------------- |
+| Rails   | `app/javascript/entrypoints/application.css` |
+| Django  | `frontend/css/main.css`                      |
+
+```css ins={1}
+@layer ui-sdk;
+@import "tailwindcss";
+```
+
+Add the `@0xui` namespace to `components.json`:
+
+```json title="components.json" ins={3-5}
+{
+  // ...
+  "registries": {
+    "@0xui": "https://0xui.io/r/{name}.json"
+  }
+}
+```
+
+## 4. Install components
+
+<Install name={["wagmi-config", "wallet-button", "chain-selector", "balance"]} />
+
+`wagmi-config` adds `lib/wagmi-config.ts` and `components/web3-provider.tsx` under your `@` folder.
+
+## 5. Wrap your app
+
+Wrap every page in `withApp`, in the file that calls `createInertiaApp`. With server rendering on, the same option runs on the server.
+
+| Backend | Inertia entry                            |
+| ------- | ---------------------------------------- |
+| Rails   | `app/javascript/entrypoints/inertia.tsx` |
+| Django  | `frontend/js/main.tsx`                   |
+
+```tsx ins={2,6}
+import { createInertiaApp } from "@inertiajs/react";
+import { Web3Provider } from "@/components/web3-provider";
+
+void createInertiaApp({
+  // ...
+  withApp: (app) => <Web3Provider>{app}</Web3Provider>,
+});
+```
+
+## 6. Use the components
+
+Render them on a page, like the Rails generator's `app/javascript/pages/home/index.tsx`:
+
+```tsx
+import { Head } from "@inertiajs/react";
+import { Balance } from "@/components/balance";
+import { ChainSelector } from "@/components/chain-selector";
+import { WalletButton } from "@/components/wallet-button";
+
+export default function Home() {
+  return (
+    <>
+      <Head title="Home" />
+      <header className="flex items-center justify-between gap-2 p-4">
+        <ChainSelector />
+        <WalletButton />
+      </header>
+      <Balance address="0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045" />
+    </>
+  );
+}
+```
+
+## Backend notes
+
+- **Rails, server rendering:** `bin/rails assets:precompile` builds the browser assets only. Run `npx vite build --ssr` after it for the server bundle.
+- **Django:** django-vite reads the Vite manifest when the server starts. Restart `runserver` after `npm run build`, or it serves the old assets.
+- **Type checking:** 0xui uses `Intl.NumberFormat`'s `roundingMode`, which TypeScript knows from ES2023. If `tsc` reports `'roundingMode' does not exist in type 'NumberFormatOptions'`, set `target` and `lib` to `ES2023` or later. The Vite build isn't affected.

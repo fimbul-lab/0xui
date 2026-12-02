@@ -1,0 +1,81 @@
+---
+title: Astro
+description: Set up 0xui in an Astro site, as React islands.
+---
+
+import Install from "@/components/docs/Install.astro";
+import Run from "@/components/docs/Run.astro";
+
+## 1. Create the app
+
+<Run command="shadcn@latest init --template astro" />
+
+The template comes with the React integration and Tailwind CSS. To add 0xui to an existing Astro site, add both (`astro add react tailwind`), then run `shadcn@latest init` in it.
+
+## 2. Add the 0xui registry
+
+Put the ui-sdk layer at the very top of your global stylesheet, so your styles win over ui-sdk's:
+
+```css title="src/styles/global.css" ins={1}
+@layer ui-sdk;
+@import "tailwindcss";
+```
+
+Add the `@0xui` namespace to `components.json`:
+
+```json title="components.json" ins={3-5}
+{
+  // ...
+  "registries": {
+    "@0xui": "https://0xui.io/r/{name}.json"
+  }
+}
+```
+
+## 3. Install components
+
+<Install name={["wagmi-config", "wallet-button", "chain-selector", "balance"]} />
+
+`wagmi-config` adds `src/lib/wagmi-config.ts` and `src/components/web3-provider.tsx`.
+
+## 4. Make an island
+
+React context doesn't cross islands, so the provider goes inside one. Put the whole dapp area in a single React component:
+
+```tsx title="src/components/dapp.tsx"
+import { Balance } from "@/components/balance";
+import { ChainSelector } from "@/components/chain-selector";
+import { WalletButton } from "@/components/wallet-button";
+import { Web3Provider } from "@/components/web3-provider";
+
+export default function Dapp() {
+  return (
+    <Web3Provider>
+      <header className="flex items-center justify-between gap-2 p-4">
+        <ChainSelector />
+        <WalletButton />
+      </header>
+      <Balance address="0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045" />
+    </Web3Provider>
+  );
+}
+```
+
+## 5. Use it on a page
+
+```astro title="src/pages/index.astro"
+---
+import Layout from "@/layouts/main.astro";
+import Dapp from "@/components/dapp";
+---
+
+<Layout>
+  <Dapp client:load />
+</Layout>
+```
+
+`client:load` renders a placeholder on the server and hydrates it in the browser. `client:only="react"` skips the server render.
+
+## Several islands
+
+Islands that each wrap their own `Web3Provider` still share the wallet: they read the same `config`, so connecting in a header island shows up in a balance island further down. Each provider has its own query cache, though, so the same data is fetched once per island. Prefer one island where the parts sit together.
