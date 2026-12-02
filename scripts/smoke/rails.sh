@@ -39,22 +39,28 @@ build_app() {
   bunx vite build --ssr
   # composite is on in the starter's tsconfig and breaks declaration emit.
   bunx tsc -p tsconfig.app.json --composite false --incremental false
-  # Boot Rails on the built assets (Puma starts the SSR server) and fetch the page.
+  # Boot Rails on the built assets. Puma starts the Inertia SSR process on the
+  # first request, and that request can still come back as the client shell
+  # (no data-server-rendered). Keep fetching until the rendered page shows up.
   RAILS_ENV=production SECRET_KEY_BASE=smoke bin/rails server -p 3999 &
   local server=$!
   local html=""
+  local ok=0
   for _ in $(seq 1 40); do
-    html=$(curl -fsS http://localhost:3999/ 2>/dev/null) && break
+    html=$(curl -fsS http://localhost:3999/ 2>/dev/null || true)
+    case "$html" in
+      *'/vite/assets/inertia-'*'"component":"home\/index"'*'data-server-rendered="true"'*)
+        ok=1
+        break
+        ;;
+    esac
     sleep 1
   done
   kill "$server" 2>/dev/null || true
   wait "$server" 2>/dev/null || true
-  case "$html" in
-    *'/vite/assets/inertia-'*'"component":"home\/index"'*'data-server-rendered="true"'*) ;;
-    *)
-      echo "Rails did not serve the server-rendered Inertia page:" >&2
-      echo "$html" | head -c 3000 >&2
-      exit 1
-      ;;
-  esac
+  if [ "$ok" != 1 ]; then
+    echo "Rails did not serve the server-rendered Inertia page:" >&2
+    echo "$html" | head -c 3000 >&2
+    exit 1
+  fi
 }
