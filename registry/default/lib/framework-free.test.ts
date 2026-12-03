@@ -13,7 +13,7 @@ const exempt = new Set(["wagmi-config.ts"]);
 /** Every module a file loads: `from "x"`, `import "x"` and `import("x")`. */
 function specifiers(source: string) {
   const pattern = /(?:from|import)\s*\(?\s*["']([^"']+)["']/g;
-  return [...source.matchAll(pattern)].map((match) => match[1]);
+  return [...source.matchAll(pattern)].flatMap((match) => match[1] ?? []);
 }
 
 /** Whether a module belongs to a UI framework or to this registry's components. */
