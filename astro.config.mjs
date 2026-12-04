@@ -39,6 +39,16 @@ export default defineConfig({
       subsets: ["latin", "latin-ext"],
       fallbacks: ["ui-monospace", "SFMono-Regular", "Menlo", "monospace"],
     },
+    // Only for the pixel theme on /getting-started/styling/, loaded on that page alone.
+    {
+      provider: fontProviders.fontsource(),
+      name: "Silkscreen",
+      cssVariable: "--font-pixel",
+      weights: [400],
+      styles: ["normal"],
+      subsets: ["latin"],
+      fallbacks: ["ui-monospace", "monospace"],
+    },
   ],
   integrations: [
     react(),

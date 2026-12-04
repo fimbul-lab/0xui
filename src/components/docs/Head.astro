@@ -3,7 +3,8 @@ import { Font } from "astro:assets";
 import Default from "@astrojs/starlight/components/Head.astro";
 import { markdownPath } from "@/lib/agent-docs";
 
-const markdown = markdownPath(Astro.locals.starlightRoute.id);
+const { id } = Astro.locals.starlightRoute;
+const markdown = markdownPath(id);
 // Chrome only exposes WebMCP to pages with an origin trial token, until it ships.
 // Register at https://developer.chrome.com/origintrials and set it at build time.
 const originTrial = import.meta.env.PUBLIC_WEBMCP_ORIGIN_TRIAL;
@@ -13,6 +14,8 @@ const originTrial = import.meta.env.PUBLIC_WEBMCP_ORIGIN_TRIAL;
 {/* Preload only the latin files. latin-ext loads on demand via unicode-range. */}
 <Font cssVariable="--font-geist" preload={[{ subset: "latin" }]} />
 <Font cssVariable="--font-geist-mono" preload={[{ subset: "latin" }]} />
+{/* The styling page's pixel theme. Not preloaded: it only loads once that theme is picked. */}
+{id === "getting-started/styling" && <Font cssVariable="--font-pixel" />}
 <link rel="alternate" type="text/markdown" href={markdown ?? "/llms.txt"} title="Markdown" />
 {originTrial && <meta http-equiv="origin-trial" content={originTrial} />}
 

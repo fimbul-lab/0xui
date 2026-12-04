@@ -1,0 +1,81 @@
+---
+title: Styling
+description: Restyle any 0xui component with CSS variables and data-slot selectors, from a quiet rebrand to a pixel-art swap.
+---
+
+import { Themes } from "@/demos/styling";
+
+0xui components are styled with Tailwind and shadcn's CSS variables, and every part carries a `data-slot`. That gives you three levels of control, and you rarely need the last one: change the variables, target the slots, or edit the source you already own.
+
+Below is one [Swap](/blocks/swap/) and nine stylesheets. The component is the same in every theme and keeps its state when you switch, so type an amount and flip through them. Open the token picker too: dialogs pick up the theme as well.
+
+<Themes client:load />
+
+The first four are a nod to well-known dapps. The rest show how far CSS alone goes. None of them edit `swap.tsx`.
+
+## 1. Change the variables
+
+Colors, corners and fonts come from the variables in your `globals.css`, the same ones shadcn uses. Change them on `:root` to rebrand everything at once, or on a wrapper class to theme one part of the page:
+
+```css title="globals.css"
+:root {
+  --primary: #c026d3;
+  --primary-foreground: #ffffff;
+  --muted: #f5f5f5;
+  --muted-foreground: #6b6b6b;
+  --radius: 1rem;
+}
+```
+
+| Variable                               | What it drives                                  |
+| -------------------------------------- | ----------------------------------------------- |
+| `--background`, `--foreground`         | Surfaces and text.                              |
+| `--primary`, `--primary-foreground`    | Main buttons, links and the Max button.         |
+| `--muted`, `--muted-foreground`        | Panels, hover fills, labels and secondary text. |
+| `--popover`, `--popover-foreground`    | Dialogs and popovers, like the token picker.    |
+| `--border`, `--input`, `--ring`        | Dividers, field edges and the focus ring.       |
+| `--destructive`                        | Errors and "Insufficient balance".              |
+| `--radius`                             | Every corner, scaled from one value.            |
+| `font-family` on the root or a wrapper | All text. Inputs and buttons inherit it.        |
+
+## 2. Target the slots
+
+Every component's root has a `data-slot` with its name, like `swap` or `token-input`. The ui-sdk parts inside have their own, like `button`, `dialog-content` or `command-item`. Select them to restyle a part without touching its code:
+
+```css title="globals.css"
+[data-slot="token-input"] {
+  border: 3px solid black;
+  box-shadow: 5px 5px 0 black;
+}
+
+[data-slot="transaction-button"] > [data-slot="button"] {
+  height: 3.5rem;
+  font-size: 1.125rem;
+}
+```
+
+Aim for one control with its accessible name, which never changes with the design. The swap's flip button is `[aria-label="Switch tokens"]`, and a token picker trigger is `[aria-haspopup="dialog"]`.
+
+State is in attributes too: `data-phase` and `data-error` on async components ([Conventions](/getting-started/conventions/#state)), and ui-sdk's own, like `data-highlighted` on the focused row in a list.
+
+Slots can change between releases. Check the rendered DOM before you write a selector, and keep these rules in one file so they are easy to update.
+
+## 3. Pass a class name
+
+Every root takes `className`. It is merged with `tailwind-merge`, so a utility you pass replaces the default one instead of fighting it:
+
+```tsx
+<Swap className="max-w-sm rounded-3xl bg-card p-4" {...props} />
+```
+
+## 4. Edit the source
+
+0xui copies components into your project. When CSS is not enough, open the file and change the markup. The layers are split for this ([Hook, parts, shell](/getting-started/conventions/#hook-parts-shell)): keep the hook, and rebuild the shell from the parts or your own.
+
+## Keep it working
+
+- **Write theme rules outside a layer.** Tailwind's utilities live in `@layer utilities`, and a rule outside any layer beats every layer. No `!important` needed.
+- **Keep `transform`, `filter` and `backdrop-filter` off ancestors of a dialog.** They trap the dialog's fixed backdrop inside that element. For frosted glass, put the blur on a `::before`, as the Glass theme does.
+- **Check contrast** in every theme: 4.5:1 for text, 3:1 for control edges and focus rings. A pink like Uniswap's `#fc72ff` is too light for white button text, so Unicorn uses a deeper one.
+- **Respect reduced motion.** Blinking cursors and drifting gradients stop under `prefers-reduced-motion: reduce`.
+- **Load fonts only where they are used.** The Pixel theme's Silkscreen loads on this page alone.
