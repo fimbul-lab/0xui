@@ -110,6 +110,9 @@ function eyebrow(id: string): Array<string> {
   if (id === "shielded") {
     return ["Preview"];
   }
+  if (section === "blog") {
+    return ["Blog"];
+  }
   if (!name) {
     return ["Overview"];
   }

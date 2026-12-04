@@ -1,0 +1,388 @@
+---
+// A blog post, laid out like laravel.com/blog: the header (in
+// src/components/blog/PostHeader.astro) above a rule, then the article in two
+// thirds of the width and a sticky aside with the contents and sharing.
+import type { GetStaticPaths } from "astro";
+import { render } from "astro:content";
+import StarlightPage from "@astrojs/starlight/components/StarlightPage.astro";
+import { getPosts } from "@/lib/blog";
+import type { Post } from "@/lib/blog";
+
+export const getStaticPaths = (async () => {
+  const posts = await getPosts();
+  return posts.map((post) => ({ params: { slug: post.id }, props: { post } }));
+}) satisfies GetStaticPaths;
+
+const { post } = Astro.props as { post: Post };
+const { Content, headings } = await render(post);
+const { title, description, author } = post.data;
+const sections = headings.filter((heading) => heading.depth === 2);
+
+const url = new URL(`/blog/${post.id}/`, Astro.site).href;
+const shareOnX = `https://x.com/intent/post?${new URLSearchParams({ text: title, url })}`;
+const shareOnLinkedIn = `https://www.linkedin.com/sharing/share-offsite/?${new URLSearchParams({ url })}`;
+---
+
+<StarlightPage
+  frontmatter={{ title, description, tableOfContents: false }}
+  headings={headings}
+  hasSidebar={false}
+>
+  <div class="post">
+    <article class="post-body">
+      <Content />
+    </article>
+    <aside class="post-aside not-content" aria-label="About this post">
+      <div class="post-aside-inner">
+        {
+          sections.length > 0 && (
+            <section>
+              <h2>On this page</h2>
+              <nav aria-label="On this page" class="toc">
+                <span class="toc-marker" aria-hidden="true" />
+                <ul role="list">
+                  {sections.map((heading) => (
+                    <li>
+                      <a href={`#${heading.slug}`}>{heading.text}</a>
+                    </li>
+                  ))}
+                </ul>
+              </nav>
+            </section>
+          )
+        }
+        {
+          author && (
+            <section>
+              <h2>Written by</h2>
+              <div class="author">
+                {author.avatar && <img src={author.avatar} alt="" width="40" height="40" />}
+                <div>
+                  <p class="author-name">{author.name}</p>
+                  {author.job_title && <p class="author-role">{author.job_title}</p>}
+                </div>
+              </div>
+            </section>
+          )
+        }
+        <section>
+          <h2>Share this post</h2>
+          <ul role="list" class="share">
+            <li><a href={shareOnX} target="_blank" rel="noopener noreferrer">X</a></li>
+            <li>
+              <a href={shareOnLinkedIn} target="_blank" rel="noopener noreferrer">LinkedIn</a>
+            </li>
+            <li>
+              <button type="button" data-copy-link={url}>
+                <span data-label>Copy link</span>
+                <span class="sr-only" aria-live="polite" data-status></span>
+              </button>
+            </li>
+          </ul>
+        </section>
+      </div>
+    </aside>
+  </div>
+</StarlightPage>
+
+<script>
+  // Marks the section being read in "On this page": the last heading above
+  // the top quarter of the viewport. A bar slides to it along the aside's edge.
+  const toc = document.querySelector<HTMLElement>(".toc");
+  const marker = toc?.querySelector<HTMLElement>(".toc-marker");
+  const links = [...(toc?.querySelectorAll<HTMLAnchorElement>("a") ?? [])];
+  const targets = links.flatMap((link) => {
+    const heading = document.getElementById(decodeURIComponent(link.hash.slice(1)));
+    return heading ? [heading] : [];
+  });
+
+  function update() {
+    if (!toc || !marker || targets.length === 0) {
+      return;
+    }
+    const line = window.innerHeight / 4;
+    let index = 0;
+    targets.forEach((heading, i) => {
+      if (heading.getBoundingClientRect().top <= line) {
+        index = i;
+      }
+    });
+    links.forEach((link, i) => {
+      if (i === index) {
+        link.setAttribute("aria-current", "location");
+      } else {
+        link.removeAttribute("aria-current");
+      }
+    });
+    const active = links[index];
+    if (!active) {
+      return;
+    }
+    marker.style.top = `${active.offsetTop}px`;
+    marker.style.height = `${active.offsetHeight}px`;
+  }
+
+  if (toc) {
+    let frame = 0;
+    const schedule = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(update);
+    };
+    addEventListener("scroll", schedule, { passive: true });
+    addEventListener("resize", schedule);
+    update();
+  }
+
+  for (const button of document.querySelectorAll<HTMLButtonElement>("[data-copy-link]")) {
+    const label = button.querySelector("[data-label]");
+    const status = button.querySelector("[data-status]");
+    let reset: ReturnType<typeof setTimeout>;
+    button.addEventListener("click", async () => {
+      if (!label || !status) {
+        return;
+      }
+      try {
+        await navigator.clipboard.writeText(button.dataset.copyLink ?? location.href);
+        label.textContent = "Copied";
+        status.textContent = "Link copied";
+      } catch {
+        label.textContent = "Couldn't copy";
+        status.textContent = "Couldn't copy the link";
+      }
+      clearTimeout(reset);
+      reset = setTimeout(() => {
+        label.textContent = "Copy link";
+        status.textContent = "";
+      }, 2000);
+    });
+  }
+</script>
+
+<style>
+  .post {
+    --post-body: 1.0625rem;
+    --post-leading: 1.625;
+    --post-measure: 45.25rem;
+    --post-paragraph: 1.5rem;
+    --post-section: 4rem;
+
+    border-top: 1px solid var(--sl-color-hairline);
+  }
+  .post-body,
+  .post-aside {
+    padding-block: 2.5rem 4rem;
+  }
+  /* On phones the contents list would only sit below the post, so it goes, like on laravel.com. */
+  @media (max-width: 40rem) {
+    .post {
+      --post-section: 3rem;
+    }
+    .post-aside {
+      display: none;
+    }
+  }
+  @media (min-width: 64rem) {
+    .post {
+      display: grid;
+      grid-template-columns: 2fr 1fr;
+    }
+    .post-body {
+      padding-inline-end: 2rem;
+    }
+    .post-body,
+    .post-aside {
+      padding-block: 5rem 7.5rem;
+    }
+  }
+
+  /* Article. Unlayered, so these win over Starlight's markdown styles. */
+  .post-body {
+    max-width: var(--post-measure);
+    font-size: var(--post-body);
+    line-height: var(--post-leading);
+    letter-spacing: -0.01em;
+    color: var(--sl-color-gray-2);
+  }
+  .post-body :global(:where(p, ul, ol, pre, blockquote, figure, table, details, aside, .expressive-code)) {
+    margin-block: 0 var(--post-paragraph);
+  }
+  .post-body :global(:where(h2, h3, h4)) {
+    font-weight: 500;
+    color: var(--sl-color-white);
+  }
+  .post-body :global(h2) {
+    margin-block: var(--post-section) 1.5rem;
+    font-size: 1.5rem;
+    line-height: 1.3;
+    letter-spacing: -0.02em;
+  }
+  .post-body :global(h3) {
+    margin-block: 3rem 0.75rem;
+    font-size: 1.25rem;
+    line-height: 1.4;
+    letter-spacing: -0.02em;
+  }
+  .post-body :global(h4) {
+    margin-block: 2.5rem 0.5rem;
+    font-size: 1.125rem;
+    line-height: 1.5;
+  }
+  .post-body > :global(:first-child) {
+    margin-top: 0;
+  }
+  .post-body :global(strong) {
+    font-weight: 500;
+    color: var(--sl-color-white);
+  }
+  .post-body :global(a:not(.not-content *)) {
+    color: inherit;
+    text-decoration-color: var(--sl-color-gray-4);
+    text-underline-offset: 0.2em;
+  }
+  .post-body :global(a:not(.not-content *):hover) {
+    color: var(--sl-color-white);
+    text-decoration-color: currentColor;
+  }
+  .post-body :global(ol) {
+    padding-inline-start: 2.5rem;
+  }
+  .post-body :global(ul) {
+    list-style: none;
+    padding-inline-start: 0;
+  }
+  .post-body :global(ul > li) {
+    position: relative;
+    padding-inline-start: 2.5rem;
+  }
+  .post-body :global(ul > li::before) {
+    content: "";
+    position: absolute;
+    inset-inline-start: 0;
+    top: calc(0.5lh - 2px);
+    width: 4px;
+    height: 4px;
+    background: var(--sl-color-gray-4);
+  }
+  .post-body :global(li + li) {
+    margin-top: 0.5rem;
+  }
+
+  /* Aside */
+  .post-aside {
+    margin: 0;
+    border-top: 1px solid var(--sl-color-hairline);
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+    letter-spacing: -0.01em;
+  }
+  @media (min-width: 64rem) {
+    .post-aside {
+      border-top: 0;
+      padding-inline-start: 2rem;
+      border-inline-start: 1px dashed var(--sl-color-hairline);
+    }
+    .post-aside-inner {
+      position: sticky;
+      top: calc(var(--sl-nav-height) + 2rem);
+    }
+  }
+  .post-aside section + section {
+    margin-top: 2rem;
+    padding-top: 2rem;
+    border-top: 1px dashed var(--sl-color-hairline);
+  }
+  .post-aside h2 {
+    margin-bottom: 1rem;
+    font-size: inherit;
+    font-weight: 500;
+    line-height: inherit;
+    color: var(--sl-color-white);
+  }
+  .post-aside ul {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .toc {
+    position: relative;
+  }
+  .toc a {
+    display: block;
+    font-weight: 500;
+    text-decoration: none;
+    text-wrap: pretty;
+    color: var(--sl-color-gray-3);
+    transition: color 200ms var(--docs-ease);
+  }
+  .toc a:hover,
+  .toc a[aria-current] {
+    color: var(--sl-color-white);
+  }
+  /* On the aside's dashed edge, 2rem to the left. */
+  .toc-marker {
+    position: absolute;
+    inset-inline-start: calc(-2rem - 2px);
+    width: 3px;
+    background: var(--sl-color-white);
+    transition:
+      top 300ms var(--docs-ease),
+      height 300ms var(--docs-ease);
+  }
+  @media (max-width: 63.99rem) {
+    .toc-marker {
+      display: none;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .toc a,
+    .toc-marker {
+      transition: none;
+    }
+  }
+
+  .author {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+  }
+  .author img {
+    width: 2.5rem;
+    height: 2.5rem;
+    border-radius: 9999px;
+    object-fit: cover;
+    outline: 1px solid var(--sl-color-hairline);
+    outline-offset: -1px;
+  }
+  .author p {
+    margin: 0;
+  }
+  .author-name {
+    font-weight: 500;
+    color: var(--sl-color-white);
+  }
+  .author-role {
+    color: var(--sl-color-gray-3);
+  }
+  .share {
+    flex-direction: row !important;
+    gap: 1.5rem !important;
+  }
+  .share a,
+  .share button {
+    padding: 0;
+    border: 0;
+    background: none;
+    font: inherit;
+    color: var(--sl-color-gray-3);
+    text-decoration: none;
+    cursor: pointer;
+  }
+  .share a:hover,
+  .share button:hover {
+    color: var(--sl-color-white);
+  }
+</style>

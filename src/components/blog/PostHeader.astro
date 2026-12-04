@@ -1,0 +1,120 @@
+---
+// The top of a blog post: breadcrumb, title, lede and the facts row.
+// Rendered by src/components/docs/PageTitle.astro, which Starlight draws
+// above every page.
+import { getEntry } from "astro:content";
+import { formatDate } from "@/lib/blog";
+
+interface Props {
+  slug: string;
+}
+
+const post = await getEntry("blog", Astro.props.slug);
+if (!post) {
+  throw new Error(`No blog post "${Astro.props.slug}"`);
+}
+const { title, description, date, readTime, author } = post.data;
+---
+
+<header class="post-header">
+  <div>
+    <nav aria-label="Breadcrumb" class="breadcrumb">
+      <a href="/blog/">Blog</a>
+    </nav>
+    <h1 id="_top">{title}</h1>
+    <p class="lede">{description}</p>
+  </div>
+  <dl class="facts">
+    <div>
+      <dt>Published</dt>
+      <dd><time datetime={date.toISOString()}>{formatDate(date)}</time></dd>
+    </div>
+    <div>
+      <dt>Read time</dt>
+      <dd>{readTime} min</dd>
+    </div>
+    {
+      author && (
+        <div>
+          <dt>Author</dt>
+          <dd>{author.name}</dd>
+        </div>
+      )
+    }
+  </dl>
+</header>
+
+<style>
+  .post-header {
+    display: flex;
+    flex-direction: column;
+    gap: 2rem;
+    padding-block: 3rem 2rem;
+  }
+  @media (min-width: 40rem) {
+    .post-header {
+      justify-content: space-between;
+      gap: 2.5rem;
+      min-height: 15rem;
+      padding-block: 5rem 3rem;
+    }
+  }
+  .breadcrumb {
+    margin-bottom: 2rem;
+    font-size: 0.875rem;
+    font-weight: 500;
+    letter-spacing: -0.01em;
+  }
+  .breadcrumb a {
+    color: var(--sl-color-gray-3);
+    text-decoration: none;
+  }
+  .breadcrumb a:hover {
+    color: var(--sl-color-white);
+  }
+  h1 {
+    max-width: 48rem;
+    font-size: 1.75rem;
+    font-weight: 500;
+    line-height: 1.2;
+    letter-spacing: -0.03em;
+    text-wrap: balance;
+    color: var(--sl-color-white);
+  }
+  @media (min-width: 40rem) {
+    h1 {
+      font-size: 2rem;
+    }
+  }
+  .lede {
+    max-width: 50rem;
+    margin-top: 1.5rem;
+    font-size: 1.0625rem;
+    font-weight: 500;
+    line-height: 1.5;
+    letter-spacing: -0.01em;
+    text-wrap: pretty;
+    color: var(--sl-color-white);
+  }
+  .facts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem 3rem;
+    margin: 0;
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+  }
+  .facts div {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+  }
+  dt {
+    font-weight: 500;
+    color: var(--sl-color-white);
+  }
+  dd {
+    margin: 0;
+    color: var(--sl-color-gray-3);
+  }
+</style>

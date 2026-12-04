@@ -11,6 +11,10 @@ on:
 jobs:
   check:
     runs-on: ubuntu-latest
+    # Lint, astro check and the build load blog posts. CI builds without them, so it
+    # never calls the CMS and needs no key (pull requests from forks get no secrets).
+    env:
+      SKIP_CMS: "1"
     steps:
       - uses: actions/checkout@v4
       - uses: oven-sh/setup-bun@v2
