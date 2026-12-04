@@ -11,6 +11,9 @@ on:
 jobs:
   check:
     runs-on: ubuntu-latest
+    # astro sync (lint), astro check and the build all load blog posts from the CMS.
+    env:
+      CMS_API_KEY: ${{ secrets.CMS_API_KEY }}
     steps:
       - uses: actions/checkout@v4
       - uses: oven-sh/setup-bun@v2
@@ -20,8 +23,6 @@ jobs:
       - run: bun run check
       - run: bun run test
       - run: bun run build
-        env:
-          CMS_API_KEY: ${{ secrets.CMS_API_KEY }}
 
   # Pick which frameworks to smoke-install. PRs that leave the registry, the
   # smoke scripts and this workflow alone only run Vite. Pushes to main, the
