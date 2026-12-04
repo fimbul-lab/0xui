@@ -118,6 +118,12 @@ export function cmsLoader(): Loader {
   return {
     name: "fimbul-cms",
     async load({ store, parseData, logger }) {
+      // CI checks the site without talking to the CMS, so it needs no key.
+      if (import.meta.env.SKIP_CMS) {
+        store.clear();
+        logger.warn("SKIP_CMS is set: building without blog posts");
+        return;
+      }
       const slugs = await listSlugs();
       const posts = await Promise.all(
         slugs.map(async (slug) => (await get(`${API}/posts/${slug}`, Post)).data),

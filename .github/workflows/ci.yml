@@ -11,9 +11,10 @@ on:
 jobs:
   check:
     runs-on: ubuntu-latest
-    # astro sync (lint), astro check and the build all load blog posts from the CMS.
+    # Lint, astro check and the build load blog posts. CI builds without them, so it
+    # never calls the CMS and needs no key (pull requests from forks get no secrets).
     env:
-      CMS_API_KEY: ${{ secrets.CMS_API_KEY }}
+      SKIP_CMS: "1"
     steps:
       - uses: actions/checkout@v4
       - uses: oven-sh/setup-bun@v2
