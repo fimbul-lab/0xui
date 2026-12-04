@@ -3,7 +3,7 @@
 // Rendered by src/components/docs/PageTitle.astro, which Starlight draws
 // above every page.
 import { getEntry } from "astro:content";
-import { formatDate, readTime } from "@/lib/blog";
+import { formatDate } from "@/lib/blog";
 
 interface Props {
   slug: string;
@@ -13,7 +13,7 @@ const post = await getEntry("blog", Astro.props.slug);
 if (!post) {
   throw new Error(`No blog post "${Astro.props.slug}"`);
 }
-const { title, description, date, updated, author } = post.data;
+const { title, description, date, readTime, author } = post.data;
 ---
 
 <header class="post-header">
@@ -29,25 +29,15 @@ const { title, description, date, updated, author } = post.data;
       <dt>Published</dt>
       <dd><time datetime={date.toISOString()}>{formatDate(date)}</time></dd>
     </div>
-    {
-      updated && (
-        <div>
-          <dt>Updated</dt>
-          <dd>
-            <time datetime={updated.toISOString()}>{formatDate(updated)}</time>
-          </dd>
-        </div>
-      )
-    }
     <div>
       <dt>Read time</dt>
-      <dd>{readTime(post)} min</dd>
+      <dd>{readTime} min</dd>
     </div>
     {
       author && (
         <div>
           <dt>Author</dt>
-          <dd>{author}</dd>
+          <dd>{author.name}</dd>
         </div>
       )
     }

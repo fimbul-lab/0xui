@@ -20,6 +20,8 @@ jobs:
       - run: bun run check
       - run: bun run test
       - run: bun run build
+        env:
+          CMS_API_KEY: ${{ secrets.CMS_API_KEY }}
 
   # Pick which frameworks to smoke-install. PRs that leave the registry, the
   # smoke scripts and this workflow alone only run Vite. Pushes to main, the

@@ -1,23 +1,27 @@
 import { defineCollection } from "astro:content";
-import { glob } from "astro/loaders";
 import { z } from "astro/zod";
 import { docsLoader } from "@astrojs/starlight/loaders";
 import { docsSchema } from "@astrojs/starlight/schema";
+import { cmsLoader } from "@/lib/cms-loader";
 
 export const collections = {
   docs: defineCollection({ loader: docsLoader(), schema: docsSchema() }),
-  // Posts are MDX files for now. To move them to a CMS, replace this loader
-  // with one that fetches from it. The schema and the /blog pages stay.
+  // Posts come from the Fimbul CMS, fetched at build time (src/lib/cms-loader.ts).
   blog: defineCollection({
-    loader: glob({ base: "./src/content/blog", pattern: "**/*.{md,mdx}" }),
+    loader: cmsLoader(),
     schema: z.object({
       title: z.string(),
       description: z.string(),
       date: z.coerce.date(),
-      updated: z.coerce.date().optional(),
-      author: z.string().optional(),
-      // Shown by `astro dev`, left out of the build.
-      draft: z.boolean().default(false),
+      /** Minutes, as the CMS counts them. */
+      readTime: z.number(),
+      author: z
+        .object({
+          name: z.string(),
+          avatar: z.string().nullable(),
+          job_title: z.string().nullable(),
+        })
+        .optional(),
     }),
   }),
 };

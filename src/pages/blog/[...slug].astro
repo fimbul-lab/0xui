@@ -55,7 +55,13 @@ const shareOnLinkedIn = `https://www.linkedin.com/sharing/share-offsite/?${new U
           author && (
             <section>
               <h2>Written by</h2>
-              <p class="author">{author}</p>
+              <div class="author">
+                {author.avatar && <img src={author.avatar} alt="" width="40" height="40" />}
+                <div>
+                  <p class="author-name">{author.name}</p>
+                  {author.job_title && <p class="author-role">{author.job_title}</p>}
+                </div>
+              </div>
             </section>
           )
         }
@@ -339,9 +345,27 @@ const shareOnLinkedIn = `https://www.linkedin.com/sharing/share-offsite/?${new U
   }
 
   .author {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+  }
+  .author img {
+    width: 2.5rem;
+    height: 2.5rem;
+    border-radius: 9999px;
+    object-fit: cover;
+    outline: 1px solid var(--sl-color-hairline);
+    outline-offset: -1px;
+  }
+  .author p {
     margin: 0;
+  }
+  .author-name {
     font-weight: 500;
     color: var(--sl-color-white);
+  }
+  .author-role {
+    color: var(--sl-color-gray-3);
   }
   .share {
     flex-direction: row !important;
